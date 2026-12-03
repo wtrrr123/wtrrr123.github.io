@@ -904,63 +904,80 @@ document.addEventListener("DOMContentLoaded", function () {
 
   }
 
-  /* ---------- 功能 7：数字分身问答 ---------- */
-  const twinForm = document.getElementById("twin-form");
-  const twinQuestion = document.getElementById("twin-question");
-  const twinAnswer = document.getElementById("twin-answer");
-  const twinSource = document.getElementById("twin-source");
-  const twinTopics = {
-    private: { match: /手机号|手機號|电话|電話|留言|密码|密碼|phone|password|visitor messages|private/iu, keys: ["twin.private"], source: "#contact" },
-    contact: { match: /邮箱|郵箱|信箱|联系|聯絡|email|contact/iu, keys: ["contact.desc"], source: "#contact" },
-    feedback: { match: /v4|反馈|回饋|改版|迭代|feedback|changes?/iu, keys: ["projects.feedback"], source: "#homepage-feedback" },
-    project: { match: /主页|主頁|网站|網站|项目|專案|作品|javascript|html|css|supabase|homepage|website|project|build/iu, keys: ["twin.answer.project"], source: "#homepage-project" },
-    profile: { match: /专业|專業|学习|學習|在学|在學|大学|大學|脑机|腦機|study|studies|major|university|brain/iu, keys: ["about.intro"], source: "#about" },
-    interests: { match: /兴趣|興趣|爱好|愛好|技能|喜欢|喜歡|音乐|音樂|ptcg|interest|hobb|music|skills?/iu, keys: ["skills.interestHeading", "skills.interest.1", "skills.interest.2", "skills.interest.3"], source: "#skills" },
-    unknown: { keys: ["twin.unknown"] },
-  };
-  let activeTwinTopic;
+  /* ---------- 功能 7：数字分身 API 问答 ---------- */
+const twinForm = document.getElementById("twin-form");
+const twinQuestion = document.getElementById("twin-question");
+const twinAnswer = document.getElementById("twin-answer");
+const twinSource = document.getElementById("twin-source");
+const twinButtons = document.querySelectorAll(
+  "#twin button"
+);
 
-  function renderTwinReply() {
-    if (!activeTwinTopic) return;
-    const dict = I18N[document.documentElement.lang] || I18N[DEFAULT_LANG];
-    const answers = activeTwinTopic.keys.map(function (key) { return dict[key]; });
-    twinAnswer.textContent = answers.length === 1
-      ? answers[0]
-      : answers[0] + " · " + answers.slice(1).join(" / ");
-    twinSource.hidden = !activeTwinTopic.source;
-    if (activeTwinTopic.source) {
-      twinSource.setAttribute("href", activeTwinTopic.source);
-    } else {
-      twinSource.removeAttribute("href");
-    }
-  }
+// 从 Supabase 的 digital-twin 详情页复制完整函数 URL。
+const twinApiUrl = "在这里粘贴函数完整URL";
 
-  twinForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-    const question = twinQuestion.value.trim();
-    if (!question) {
-      twinQuestion.value = "";
-      twinQuestion.reportValidity();
-      return;
-    }
+// 复用本文件功能 8 中 SUPABASE_ANON_KEY 的公开 anon key。
+const twinAnonKey = "在这里粘贴公开anon key";
 
-    activeTwinTopic = Object.values(twinTopics).find(function (topic) {
-      return topic.match?.test(question);
-    }) || twinTopics.unknown;
-    renderTwinReply();
+let twinBusy = false;
+
+async function askTwin(question) {
+  const text = question.trim();
+  if (!text || twinBusy) return;
+
+  twinBusy = true;
+  twinButtons.forEach(function (button) {
+    button.disabled = true;
   });
+  twinSource.hidden = true;
+  twinAnswer.textContent = "正在向豆包提问，请稍候……";
 
-  document.querySelectorAll("[data-twin-topic]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      activeTwinTopic = twinTopics[button.dataset.twinTopic];
-      renderTwinReply();
+  try {
+    const response = await fetch(twinApiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": twinAnonKey,
+        "Authorization": "Bearer " + twinAnonKey,
+      },
+      body: JSON.stringify({ question: text }),
+      signal: AbortSignal.timeout(45000),
     });
-  });
 
-  document.querySelectorAll(".lang-btn").forEach(function (button) {
-    button.addEventListener("click", renderTwinReply);
-  });
+    const result = await response.json();
 
+    if (!response.ok || typeof result.answer !== "string") {
+      throw new Error(
+        result.code || result.error || "HTTP " + response.status
+      );
+    }
+
+    twinAnswer.textContent = result.answer;
+  } catch (error) {
+    twinAnswer.textContent =
+      "暂时未能取得回答，请稍后重试。错误信息：" +
+      error.message;
+  } finally {
+    twinBusy = false;
+    twinButtons.forEach(function (button) {
+      button.disabled = false;
+    });
+  }
+}
+
+twinForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  askTwin(twinQuestion.value);
+});
+
+document.querySelectorAll("[data-twin-topic]").forEach(
+  function (button) {
+    button.addEventListener("click", function () {
+      twinQuestion.value = button.textContent.trim();
+      askTwin(twinQuestion.value);
+    });
+  }
+);
   /* =============================================================
      功能 8：访客反馈表单（V5 新增 · 通过 CDN 引入的 Supabase JS Client 提交）
      -------------------------------------------------------------
