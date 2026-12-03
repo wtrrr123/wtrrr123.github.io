@@ -914,10 +914,10 @@ const twinButtons = document.querySelectorAll(
 );
 
 // 从 Supabase 的 digital-twin 详情页复制完整函数 URL。
-const twinApiUrl = "在这里粘贴函数完整URL";
+const twinApiUrl = "https://supabase.com/dashboard/project/fhodvigderxqaaufjfgy/functions/digital-twin";
 
 // 复用本文件功能 8 中 SUPABASE_ANON_KEY 的公开 anon key。
-const twinAnonKey = "在这里粘贴公开anon key";
+const twinAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZob2R2aWdkZXJ4cWFhdWZqZmd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwMzA5MTEsImV4cCI6MjEwNTYwNjkxMX0.ICc-HV51VST2ZEzROvctcHI50Fc4hpZVpCnwxj_lnDg";
 
 let twinBusy = false;
 
